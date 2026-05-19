@@ -6,15 +6,15 @@ Workspace: E:\software
 
 ## Goal
 
-Build a private, cross-device todo application that can be opened from a WeChat-shared link and installed on phone, tablet, and desktop as a PWA. The app is for one user only. It must sync the same todo list across devices, support colored life/work-style sections, and provide Eisenhower Matrix quadrants for urgency and importance.
+Build a private, cross-device todo application that can be opened from a WeChat-shared link and installed on phone, tablet, and desktop as a PWA. The app is for one user only. It must sync the same todo list across devices without requiring an account login, support colored life/work-style sections, and provide Eisenhower Matrix quadrants for urgency and importance.
 
 The first deliverable is a polished PWA with cloud sync. Native iOS, Android, Windows, or macOS widgets are deferred, but the app will include compact widget-like views and a data model that can later power native widgets.
 
 ## Users And Access
 
-The app is single-user software. Login uses email one-time password authentication. A configured allowlist email is the only account permitted to read or write data. If another email signs in, the app shows an access-denied state and does not load todo data.
+The app is single-user software. It does not use account login. Instead, it uses a private sync code. Each device enters the sync code once, and the app stores it locally on that device. After that, the device opens directly into the todo workspace.
 
-This keeps setup simple while still protecting private tasks if the link or QR code is shared by mistake.
+The public app link alone is not enough to read or write todo data. The sync API requires the private sync code on every request. The share page can also generate a device setup link with the sync code in the URL fragment for convenience; this is optional and should be treated like a private key.
 
 ## Recommended Stack
 
@@ -23,18 +23,18 @@ This keeps setup simple while still protecting private tasks if the link or QR c
 - Icons: lucide-react
 - State and server cache: TanStack Query
 - Local form/state helpers: React Hook Form or simple controlled state where lighter
-- Backend and sync: Supabase Auth, Postgres, Row Level Security, realtime optional
-- Deployment: Vercel or Netlify with HTTPS
+- Backend and sync: Vercel serverless API plus Supabase Postgres
+- Deployment: Vercel with HTTPS
 - Sharing: public HTTPS URL plus QR code image for sending through WeChat
 
-This stack is chosen because it is fast to build, easy to host, supports email login, and gives a clean path to future native widget clients.
+This stack is chosen because it is fast to build, easy to host, avoids user accounts, keeps database service credentials on the server, and gives a clean path to future native widget clients.
 
 ## Core Product Scope
 
 The first version includes:
 
-- Email login and logout
-- Single-user access enforcement
+- Private sync-code setup, lock, and reset
+- Single-user access enforcement through the sync API
 - Cloud-synced todos
 - Colored sections such as Life, Work, Study, Health, and custom sections
 - Four Eisenhower quadrants:
@@ -54,7 +54,7 @@ The first version does not include multi-user collaboration, paid accounts, natu
 
 ## Experience Design
 
-The app opens directly into the task workspace after login. There is no marketing landing page.
+The app opens directly into the task workspace after the sync code is saved on the device. There is no marketing landing page.
 
 Phone layout:
 
@@ -101,16 +101,10 @@ Shows completed tasks by completion date and allows reopening them.
 
 ## Data Model
 
-### profiles
-
-- id: uuid, linked to Supabase auth user
-- email: text
-- created_at: timestamp
-
 ### sections
 
 - id: uuid
-- owner_id: uuid
+- workspace_id: text
 - name: text
 - color: text
 - position: integer
@@ -120,7 +114,7 @@ Shows completed tasks by completion date and allows reopening them.
 ### todos
 
 - id: uuid
-- owner_id: uuid
+- workspace_id: text
 - section_id: uuid
 - title: text
 - notes: text nullable
@@ -139,31 +133,36 @@ Quadrant membership is derived from `is_important` and `is_urgent`, so a task ne
 
 ## Sync And Offline Behavior
 
-Supabase is the source of truth. The app uses TanStack Query for fetching and mutation state. Mutations update the UI optimistically, then reconcile with Supabase.
+The serverless sync API is the source of truth. The API validates the private sync code, then reads and writes Supabase rows for one configured workspace. The frontend uses TanStack Query for fetching and mutation state. Mutations update the UI optimistically, then reconcile with the API.
 
-The PWA caches the app shell so it can open when connectivity is poor. Full offline editing is not part of the first version. If the network is unavailable, the app shows existing cached data and disables writes with a clear offline state.
+The PWA caches the app shell so it can open when connectivity is poor. Full offline editing is not part of the first version. If the network is unavailable, the app shows existing cached data and disables writes with a clear offline state. If the sync API is not configured during local development, the app runs in local demo mode so the UI can still be tested.
 
 This is simpler and safer for a single-user first release. True offline write queues can be added later if needed.
 
 ## Security And Privacy
 
-Supabase Row Level Security policies restrict every table by `owner_id = auth.uid()` and the approved email address. The migration should define policies that check the authenticated email claim, so the allowlist is enforced at the database layer as well as in the UI.
+No account login is required. The private sync code acts like a device key. The Vercel serverless API compares the incoming sync code with the server-side `SYNC_KEY` environment variable before allowing reads or writes.
 
-The app also checks the signed-in email against an environment variable allowlist. If the email is not allowed, the UI signs the user out or shows an access-denied screen.
+The Supabase service-role key is never shipped to the browser. It is available only to serverless API functions. The browser stores only the user-entered sync code in local storage.
 
-Environment variables:
+Frontend environment variables:
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `VITE_ALLOWED_EMAIL`
+- `VITE_SYNC_API_URL` optional; defaults to the current origin in deployment
 
-The same allowed email must also be reflected in the Supabase SQL policy configuration. The Supabase anon key is safe to ship in the frontend when Row Level Security is correctly enabled. No service-role key is used in the client.
+Server environment variables:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SYNC_KEY`
+- `SYNC_WORKSPACE_ID`
+
+The sync code should be long and private. A random phrase or password-manager-generated value is recommended.
 
 ## WeChat Delivery
 
 The deployed app has a stable HTTPS URL. A QR code points to this URL. The user can send the link or QR code to themselves in WeChat and open it on phone, tablet, or desktop.
 
-The app includes a simple install/share page reachable from settings. It explains, in short Chinese copy, how to add the PWA to the home screen or desktop. It does not require a WeChat official account for the first version.
+The app includes a simple install/share page reachable from settings. It explains, in short Chinese copy, how to add the PWA to the home screen or desktop. It can show a normal app QR code and an optional private setup QR code that includes the sync code in the URL fragment. It does not require a WeChat official account for the first version.
 
 ## Future Native Widget Path
 
@@ -180,8 +179,8 @@ The current data model deliberately keeps tasks and quadrants simple so these fu
 
 ## Error Handling
 
-- Login errors show retryable, human-readable messages.
-- Unauthorized email shows an access-denied message and logout action.
+- Sync-code errors show retryable, human-readable messages.
+- Invalid sync code shows a locked state and a reset action.
 - Network failures keep the current UI state visible and mark failed saves.
 - Delete uses soft delete through `deleted_at`, enabling recent restore.
 - Empty states are practical and action-oriented, with a direct add button.
@@ -190,9 +189,9 @@ The current data model deliberately keeps tasks and quadrants simple so these fu
 
 Implementation should include:
 
-- Unit tests for quadrant derivation and filtering helpers
+- Unit tests for quadrant derivation, filtering helpers, sync-code handling, and local repository behavior
 - Component tests for task creation/editing behavior where practical
-- Supabase policy notes or SQL migration review for access isolation
+- Sync API review for service-key isolation and sync-code enforcement
 - Manual verification on desktop and mobile viewport sizes
 - PWA verification for manifest, installability, responsive layout, and app-shell caching
 - Browser check for WeChat-opened URL behavior where possible
@@ -200,8 +199,8 @@ Implementation should include:
 ## Implementation Milestones
 
 1. Scaffold React/Vite/TypeScript app with styling and routing.
-2. Add Supabase client, auth flow, and allowed-email guard.
-3. Add database migrations and Row Level Security policies.
+2. Add sync-code gate, API client, and local demo fallback.
+3. Add Supabase migrations and serverless API functions.
 4. Build todo and section CRUD.
 5. Build Today, Matrix, Sections, Completed, and Compact views.
 6. Add PWA manifest, service worker, install/share page, and QR code generation.

@@ -1,0 +1,1 @@
+{"name":"我的待办清单","short_name":"待办","description":"一个自用、跨设备同步的四象限待办小组件","start_url":"/personal-todo-pwa/","display":"standalone","background_color":"#f8fafc","theme_color":"#0f766e","lang":"en","scope":"/personal-todo-pwa/","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}

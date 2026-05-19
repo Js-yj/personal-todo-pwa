@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Todo app icon">
+  <rect width="512" height="512" rx="112" fill="#0f766e"/>
+  <path d="M142 160h228c22 0 40 18 40 40v156c0 22-18 40-40 40H142c-22 0-40-18-40-40V200c0-22 18-40 40-40Z" fill="#f8fafc"/>
+  <path d="m164 251 43 43 91-101" fill="none" stroke="#0f766e" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M310 254h54M310 322h54" stroke="#14b8a6" stroke-width="24" stroke-linecap="round"/>
+</svg>

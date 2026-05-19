@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/personal-todo-pwa/sw.js', { scope: '/personal-todo-pwa/' })})}

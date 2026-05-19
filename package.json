@@ -26,7 +26,6 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.0.12",
     "@types/react-dom": "^19.0.4",
-    "@vercel/node": "^5.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "jsdom": "^25.0.1",

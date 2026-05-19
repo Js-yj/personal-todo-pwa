@@ -1,12 +1,37 @@
+import { useMemo, useState } from "react";
+import { createApiTodoRepository, createLocalTodoRepository } from "./data/todoRepository";
+import { clearStoredSyncCode, consumeSyncCodeFromHash, getStoredSyncCode, getSyncApiBaseUrl, normalizeSyncCode, storeSyncCode } from "./lib/env";
+import { SyncGate } from "./components/SyncGate";
+import { AppShell } from "./components/AppShell";
+
 export function App() {
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <div className="mx-auto flex min-h-screen max-w-6xl items-center justify-center px-6">
-        <div className="text-center">
-          <p className="text-sm font-semibold text-teal-700">私人同步待办</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal text-slate-950">我的待办清单</h1>
-        </div>
-      </div>
-    </main>
-  );
+  const [syncCode, setSyncCode] = useState<string | null>(() => consumeSyncCodeFromHash() ?? getStoredSyncCode());
+  const [isDemo, setDemo] = useState(false);
+  const localRepository = useMemo(() => createLocalTodoRepository(), []);
+  const apiBaseUrl = getSyncApiBaseUrl();
+
+  const repository = useMemo(() => {
+    if (!syncCode) return localRepository;
+    return createApiTodoRepository({ baseUrl: apiBaseUrl, syncCode });
+  }, [apiBaseUrl, localRepository, syncCode]);
+
+  const useSyncCode = (value: string) => {
+    const normalized = normalizeSyncCode(value);
+    if (!normalized) return;
+    storeSyncCode(normalized);
+    setDemo(false);
+    setSyncCode(normalized);
+  };
+
+  const resetSync = () => {
+    clearStoredSyncCode();
+    setSyncCode(null);
+    setDemo(false);
+  };
+
+  if (!syncCode && !isDemo) {
+    return <SyncGate onUseSyncCode={useSyncCode} onUseDemo={() => setDemo(true)} />;
+  }
+
+  return <AppShell repository={repository} syncCode={syncCode} isDemo={isDemo || !syncCode} onResetSync={resetSync} />;
 }

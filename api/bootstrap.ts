@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "./_lib/vercel";
 import { createDefaultSections } from "../src/domain/todo";
 import { handleApiError, methodNotAllowed, sendNoContent } from "./_lib/handlers";
 import { requireSyncCode } from "./_lib/config";

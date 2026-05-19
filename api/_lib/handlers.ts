@@ -1,5 +1,5 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { ApiError } from "./config";
+import type { VercelRequest, VercelResponse } from "./vercel";
 
 export function sendJson<T>(res: VercelResponse, status: number, body: T): void {
   res.status(status).json(body);

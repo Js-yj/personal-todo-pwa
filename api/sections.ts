@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "./_lib/vercel";
 import type { Section } from "../src/types";
 import { requireSyncCode } from "./_lib/config";
 import { handleApiError, methodNotAllowed, readJson, readQueryString, sendJson, sendNoContent } from "./_lib/handlers";

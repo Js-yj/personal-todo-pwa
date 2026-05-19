@@ -54,10 +54,24 @@ VITE_SYNC_API_URL=
 
 私人设备链接包含 `#sync=...`，等同于钥匙，只发给自己的设备。
 
+## GitHub Pages 静态部署
+
+如果不使用 Vercel，可以构建成直接连接 Supabase 的静态版本：
+
+```powershell
+$env:VITE_BASE_PATH="/personal-todo-pwa/"
+$env:VITE_SUPABASE_URL="https://your-project.supabase.co"
+$env:VITE_SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
+$env:VITE_SYNC_KEY="your-private-sync-code"
+$env:VITE_SYNC_WORKSPACE_ID="personal"
+npm run build
+```
+
+这种模式会把 Supabase key 打进前端 bundle，只适合个人自用或你明确接受 key 暴露的场景。
+
 ## 验证
 
 ```powershell
 npm run test:run
 npm run build
 ```
-

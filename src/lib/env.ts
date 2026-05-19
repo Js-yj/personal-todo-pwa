@@ -42,3 +42,20 @@ export function getSyncApiBaseUrl(value: string | undefined = import.meta.env.VI
   const base = configured || window.location.origin;
   return base.replace(/\/+$/, "");
 }
+
+export interface DirectSupabaseConfig {
+  url: string;
+  serviceRoleKey: string;
+  syncKey: string;
+  workspaceId: string;
+}
+
+export function getDirectSupabaseConfig(): DirectSupabaseConfig | null {
+  const url = normalizeSyncCode(import.meta.env.VITE_SUPABASE_URL);
+  const serviceRoleKey = normalizeSyncCode(import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY);
+  const syncKey = normalizeSyncCode(import.meta.env.VITE_SYNC_KEY);
+  const workspaceId = normalizeSyncCode(import.meta.env.VITE_SYNC_WORKSPACE_ID) || "personal";
+
+  if (!url || !serviceRoleKey || !syncKey) return null;
+  return { url, serviceRoleKey, syncKey, workspaceId };
+}
